@@ -34,7 +34,7 @@ interface Transaction {
   brand_id?: number;
   machine_code?: string;
   merchant?: string;
-  user_id?: string;
+  msisdn?: string;
   brand_name?: string;
   transaction_number?: string;
   quantity?: string;
@@ -161,7 +161,7 @@ export default function Report() {
       if (data.cashTransactions && data.cashTransactions.length > 0) {
         const mapCashTransactions = data.cashTransactions.map((txn) => ({
           ID: txn.id,
-          "Employee ID": txn.user_id,
+          "Employee ID": txn.msisdn,
           Amount: txn.amount,
           Date: new Date(txn.created_at).toLocaleString(),
           "Machine Code": txn.machine_code,
@@ -178,7 +178,7 @@ export default function Report() {
       if (data.onlineTransactions && data.onlineTransactions.length > 0) {
         const mapOnlineTransactions = data.onlineTransactions.map((txn) => ({
           ID: txn.id,
-          "Employee ID": txn.user_id,
+          "Employee ID": txn.msisdn,
           Amount: txn.amount,
           Date: new Date(txn.created_at).toLocaleString(),
           "Machine Code": txn.machine_code,
@@ -421,7 +421,7 @@ function TransactionTable({ transactions }: { transactions: Transaction[] }) {
         {transactions.map((transaction) => (
           <TableRow key={transaction.id}>
             <TableCell className="text-muted-foreground">{transaction.id}</TableCell>
-            <TableCell className="text-muted-foreground">{transaction.user_id}</TableCell>
+            <TableCell className="text-muted-foreground">{transaction.msisdn}</TableCell>
             <TableCell className="font-medium">{transaction.amount}</TableCell>
             <TableCell className="text-muted-foreground">
               {new Date(transaction.created_at).toLocaleString()}
