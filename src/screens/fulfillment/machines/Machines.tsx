@@ -42,6 +42,14 @@ import {
 } from "@/utils/stockForecast";
 import { StockForecastBadge } from "@/components/ui/stock-forecast-badge";
 import { formatUnixTimestamp } from "@/utils/formatters";
+import { machineStockFields, machineStockStatus } from "@/utils/machineStock";
+import {
+  machineSortParams,
+  nextMachineSort,
+  restoreMachineSort,
+  type MachineSortConfig,
+  type MachineSortField,
+} from "@/utils/machineSort";
 
 // ── Enriched machine type ─────────────────────────────────────────────────────
 type EnrichedMachine = ApiMachine & {
@@ -49,6 +57,7 @@ type EnrichedMachine = ApiMachine & {
   status: string;
   lastActive: string;
   stockStatus: string;
+  stockClass: string;
 };
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -87,16 +96,7 @@ const subCategories = [
 
 type StatusFilter = "online" | "offline" | "idle" | null;
 type StockFilter = "low" | "full" | null;
-type SortField =
-  | "machine_code"
-  | "machine_name"
-  | "variant"
-  | "category"
-  | "lastActive"
-  | "stockStatus"
-  | "forecast"
-  | "status";
-type SortDirection = "asc" | "desc" | "none";
+type SortField = MachineSortField;
 
 type TableColumn =
   | { field: SortField; label: string; sortable: true }
@@ -104,13 +104,15 @@ type TableColumn =
 
 const TABLE_COLUMNS: TableColumn[] = [
   { field: "machine_code", label: "Machine ID", sortable: true },
-  { label: "Name" },
-  { label: "Current Stock" },
-  { label: "Variant" },
+  { field: "machine_name", label: "Name", sortable: true },
+  { field: "currentStock", label: "Current Stock", sortable: true },
+  { field: "variant", label: "Variant", sortable: true },
+  // Payment methods are a list and forecast is computed in the browser for
+  // the visible page only, so neither has a server-side order.
   { label: "Payment Methods" },
-  { label: "Stock" },
+  { field: "stockStatus", label: "Stock", sortable: true },
   { label: "Forecast" },
-  { label: "Status" },
+  { field: "status", label: "Status", sortable: true },
 ];
 
 const STATUS_FILTERS: { value: StatusFilter; label: string; dot: string }[] = [
@@ -128,13 +130,6 @@ const STATUS_COLORS: Record<string, string> = {
   Active: "bg-green-100 text-green-800",
   Inactive: "bg-red-100 text-red-800",
   Pending: "bg-yellow-100 text-yellow-800",
-};
-
-const STOCK_COLORS: Record<string, string> = {
-  "In Stock": "bg-green-100 text-green-800",
-  "Low Stock": "bg-yellow-100 text-yellow-800",
-  "Out of Stock": "bg-red-100 text-red-800",
-  Unknown: "bg-gray-100 text-gray-800",
 };
 
 const PAYMENT_METHOD_ICONS: Record<
@@ -277,7 +272,7 @@ function MobileMachineCard({
           <Package className="size-3 text-teal-600 shrink-0" />
           <Badge
             className={
-              STOCK_COLORS[machine.stockStatus] ?? "bg-gray-100 text-gray-800"
+              machine.stockClass
             }
           >
             {machine.stockStatus}
@@ -344,6 +339,9 @@ const Machines = () => {
   const [stockFilter, setStockFilter] = useState<StockFilter>(
     savedFilters.stockFilter ?? null,
   );
+  const [sortConfig, setSortConfig] = useState<MachineSortConfig>(() =>
+    restoreMachineSort(savedFilters.sortConfig),
+  );
 
   // Persist filters so they survive navigating to a machine and back
   useEffect(() => {
@@ -355,12 +353,13 @@ const Machines = () => {
           activeCategory,
           statusFilter,
           stockFilter,
+          sortConfig,
         }),
       );
     } catch {
       /* ignore storage errors */
     }
-  }, [searchTerm, activeCategory, statusFilter, stockFilter]);
+  }, [searchTerm, activeCategory, statusFilter, stockFilter, sortConfig]);
   const [currentPage, setCurrentPage] = useState(1);
   const [serverTotalPages, setServerTotalPages] = useState(1);
   const [serverTotalItems, setServerTotalItems] = useState(0);
@@ -389,14 +388,6 @@ const Machines = () => {
   );
   const [loading, setLoading] = useState(true);
 
-  const [sortConfig, setSortConfig] = useState<{
-    field: SortField;
-    direction: SortDirection;
-  }>({
-    field: "machine_code",
-    direction: "asc",
-  });
-
   // ── Debounce search ──────────────────────────────────────────────────────
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchTerm), 500);
@@ -410,10 +401,7 @@ const Machines = () => {
         page: String(page),
         limit: String(pageSize),
         category: activeCategory,
-        ...(sortConfig.field === "machine_code" &&
-        sortConfig.direction !== "none"
-          ? { sortOrder: sortConfig.direction }
-          : {}),
+        ...machineSortParams(sortConfig),
         ...(debouncedSearch ? { search: debouncedSearch } : {}),
         ...(statusFilter ? { status: statusFilter } : {}),
         ...(stockFilter ? { availableQuantity: stockFilter } : {}),
@@ -452,10 +440,8 @@ const Machines = () => {
       }
 
       for (const [code, quantities] of Object.entries(grouped)) {
-        const total = quantities.reduce((sum, q) => sum + q, 0);
-        if (total === 0) stockMap[code] = "Out of Stock";
-        else if (total < 2) stockMap[code] = "Low Stock";
-        else stockMap[code] = "In Stock";
+        // Judged per row: one empty row isn't "In Stock"
+        stockMap[code] = machineStockStatus(quantities);
       }
 
       const { forecasts: forecastMap, brandQuantities: bq } = buildForecastMap(
@@ -482,7 +468,7 @@ const Machines = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchMachines(1);
-  }, [activeCategory, debouncedSearch, statusFilter, stockFilter, pageSize]);
+  }, [activeCategory, debouncedSearch, statusFilter, stockFilter, pageSize, sortConfig]);
 
   const allMachines: EnrichedMachine[] = machinesData
     ? Object.entries(machinesData).flatMap(([category, machines]) =>
@@ -496,23 +482,17 @@ const Machines = () => {
                 ? "Active"
                 : "Pending",
           lastActive: formatUnixTimestamp(machine.lastUpdated),
-          stockStatus: machineStockMap[machine.machine_code] ?? "Unknown",
+          ...machineStockFields(
+            machineRowsMap[machine.machine_code]?.map((r) => r.availableQuantity),
+          ),
         })),
       )
     : [];
 
-  const handleSort = (field: SortField) => {
-    const direction: SortDirection =
-      sortConfig.field === field
-        ? sortConfig.direction === "asc"
-          ? "desc"
-          : sortConfig.direction === "desc"
-            ? "none"
-            : "asc"
-        : "asc";
-    setSortConfig({ field, direction });
-    if (field === "machine_code") fetchMachines(currentPage);
-  };
+  // The fetch effect re-runs on sortConfig, so the server sorts and we land
+  // back on page 1.
+  const handleSort = (field: SortField) =>
+    setSortConfig((prev) => nextMachineSort(prev, field));
 
   const getSortIcon = (field: SortField) => {
     if (sortConfig.field !== field)
@@ -524,30 +504,8 @@ const Machines = () => {
     return <ArrowUpDown className="h-3 w-3 ml-1 opacity-40" />;
   };
 
-  const sortedMachines = [...allMachines].sort((a, b) => {
-    if (sortConfig.direction === "none" || sortConfig.field === "machine_code")
-      return 0;
-    const { field, direction } = sortConfig;
-    const mult = direction === "asc" ? 1 : -1;
-    if (field === "lastActive") {
-      return (
-        mult *
-        (new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-      );
-    }
-    if (field === "forecast") {
-      const aF = machineForecastMap[a.machine_code]?.daysRemaining ?? Infinity;
-      const bF = machineForecastMap[b.machine_code]?.daysRemaining ?? Infinity;
-      return mult * (aF - bF);
-    }
-    const aVal = String(
-      (a as Record<string, unknown>)[field] ?? "",
-    ).toLowerCase();
-    const bVal = String(
-      (b as Record<string, unknown>)[field] ?? "",
-    ).toLowerCase();
-    return mult * aVal.localeCompare(bVal);
-  });
+  // Rows arrive already sorted by the server (see machineSortParams).
+  const sortedMachines = allMachines;
 
   // ── Forecast enrichment ──────────────────────────────────────────────────
   const visibleCodesKey = sortedMachines.map((m) => m.machine_code).join(",");
@@ -958,8 +916,7 @@ const Machines = () => {
                             <td className="px-4 py-3">
                               <Badge
                                 className={
-                                  STOCK_COLORS[machine.stockStatus] ??
-                                  "bg-gray-100 text-gray-800"
+                                  machine.stockClass
                                 }
                               >
                                 {machine.stockStatus}
