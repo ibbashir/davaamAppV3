@@ -1,5 +1,7 @@
 import {
   IconRadar,
+  IconBrandLinkedin,
+  IconReportMoney,
   IconLocation,
   IconClockEdit,
   IconUserCheck,
@@ -87,6 +89,8 @@ export const SUPERADMIN_ALERT_MACHINE_DETAIL =
 export const SUPERADMIN_ASK_CHATBOT = "/superadmin/askChatbot";
 /** Lead Radar — tenders/projects from the daily cloud agent. Superadmin only. */
 export const SUPERADMIN_LEAD_RADAR = "/superadmin/lead-radar";
+/** LinkedIn Scrape — People Finder search. Superadmin only. */
+// export const SUPERADMIN_LINKEDIN_SCRAPE = "/superadmin/linkedin-scrape";
 /** Card user admin — davaam_cards. Superadmin only: it is the wallet table. */
 export const SUPERADMIN_CARD_USERS = "/superadmin/cardUsers";
 export const SUPERADMIN_TEAM_MEMBERS = "/superadmin/team-members";
@@ -207,6 +211,7 @@ export const COMPANY_MACHINE_VISIT = "/company/machine-details/:id";
 export const COMPANY_SALES_REPORT = "/company/sales-report/:id?";
 export const COMPANY_SALES_REPORT_BASE = "/company/sales-report";
 export const REPORT = "/company/report";
+export const COMPANY_PAYROLL_REPORT = "/company/payroll-report";
 export const ADD_EMPLOYEES = "/company/add-employees";
 export const DELETE_EMPLOYEES = "/company/delete-employees";
 export const USERS = "/company/users";
@@ -328,6 +333,11 @@ export const SUPER_ADMIN_SIDEBAR_ROUTES = (activeRiderCount = 0) => {
           url: SUPERADMIN_LEAD_RADAR,
           icon: IconRadar,
         },
+        // {
+        //   title: "LinkedIn Scrape",
+        //   url: SUPERADMIN_LINKEDIN_SCRAPE,
+        //   icon: IconBrandLinkedin,
+        // },
       ],
     },
     {
@@ -648,6 +658,11 @@ export const MACHINES_SIDEBAR_ROUTES = (firstName: string) => {
     { title: "Reports", url: REPORT, icon: IconFileDescription },
     { title: "Complaints", url: COMPANY_COMPLAINT, icon: IconFileDescription },
   ];
+  if(firstName==="Diamond"){
+    routes.push(
+      { title: "Payroll Report", url: COMPANY_PAYROLL_REPORT, icon: IconReportMoney }
+    )
+  }
   if (firstName === "Butterfly") {
     routes.push(
       {

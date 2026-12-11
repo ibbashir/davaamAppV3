@@ -120,6 +120,7 @@ import CorporateMachines from '@/screens/corporate/machines/Machines'
 import CorporateMachineVisit from '@/screens/corporate/machines/MachineVisit'
 import CorporateMachineStats from '@/screens/corporate/MachineStats/machine_stats'
 import Reports from '@/screens/corporate/reports/reports'
+import PayrollReport from '@/screens/corporate/payrollReport/payrollReport'
 
 //404 not found
 import NotFound from '@/screens/NotFound/NotFound'
@@ -244,6 +245,7 @@ import {
   ADMIN_OUTREACH,
   COMPANY_OUTREACH,
   COMPANY_COMPLAINT,
+  COMPANY_PAYROLL_REPORT,
 } from '@/constants/Constant'
 
 import ResetPassword from '@/screens/forgetPassword/ResetPassword'
@@ -265,6 +267,14 @@ import CorporateCashCollectionPage from '@/screens/corporate/cashCollections/cas
 const MobilinkOnly = ({ children }: { children: ReactNode }) => {
   const { state } = useAuth()
   if (state.user?.first_name !== "Mobilink") {
+    return <Navigate to={MACHINE_DASHBOARD} replace />
+  }
+  return <>{children}</>
+}
+
+const DiamondFabricsOnly=({children}:{children:ReactNode})=>{
+  const {state}=useAuth();
+  if (state.user?.first_name !== "Diamond"){
     return <Navigate to={MACHINE_DASHBOARD} replace />
   }
   return <>{children}</>
@@ -496,6 +506,7 @@ const Routing = () => {
           <Route path={COMPANY_MACHINE_VISIT} element={<CorporateMachineVisit />} />
           <Route path={COMPANY_SALES_REPORT} element={<CorporateMachineStats />} />
           <Route path={REPORT} element={<Reports />} />
+          <Route path={COMPANY_PAYROLL_REPORT} element={<DiamondFabricsOnly><PayrollReport /></DiamondFabricsOnly>} />
           <Route path={USERS} element={<AllUsers />} />
           <Route path={ADD_EMPLOYEES} element={<MobilinkOnly><AddEmployees /></MobilinkOnly>} />
           <Route path={DELETE_EMPLOYEES} element={<MobilinkOnly><BulkDelete /></MobilinkOnly>} />
