@@ -161,18 +161,14 @@ const LATE_RULE: { title: Copy; body: Copy } = {
 }
 
 const SITES_INTRO: Copy = {
-  en: "Your device sends its location with every punch, and the system checks it. You must be at one of these two places — roughly within 200 metres of the building.",
-  ur: "ہر بار حاضری کے ساتھ آپ کے آلے کی لوکیشن بھی جاتی ہے اور سسٹم اُس کی جانچ کرتا ہے۔ آپ کا اِن دو مقامات میں سے کسی ایک پر ہونا ضروری ہے — عمارت سے تقریباً 200 میٹر کے اندر۔",
+  en: "Your device sends its location with every punch, and the system checks it. You must be at the office — roughly within 200 metres of the building.",
+  ur: "ہر بار حاضری کے ساتھ آپ کے آلے کی لوکیشن بھی جاتی ہے اور سسٹم اُس کی جانچ کرتا ہے۔ آپ کا دفتر میں ہونا ضروری ہے — عمارت سے تقریباً 200 میٹر کے اندر۔",
 }
 
 const SITES: Array<{ name: Copy; where: Copy }> = [
   {
-    name: { en: "Workshop", ur: "ورکشاپ" },
-    where: { en: "DHA Phase 2, Karachi", ur: "ڈی ایچ اے فیز 2، کراچی" },
-  },
-  {
-    name: { en: "Head Office", ur: "ہیڈ آفس" },
-    where: { en: "DHA Phase 8, Karachi", ur: "ڈی ایچ اے فیز 8، کراچی" },
+    name: { en: "Office", ur: "دفتر" },
+    where: { en: "Karachi", ur: "کراچی" },
   },
 ]
 
