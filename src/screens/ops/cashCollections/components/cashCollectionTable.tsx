@@ -9,7 +9,22 @@ interface CashCollection {
   cash_received: string;
   created_at: string;
   epoch_time: number;
+  // Pieces counted per row; rows 5-8 are null on machines with 4 rows.
+  row1?: number | null;
+  row2?: number | null;
+  row3?: number | null;
+  row4?: number | null;
+  row5?: number | null;
+  row6?: number | null;
+  row7?: number | null;
+  row8?: number | null;
 }
+
+// "6 | 5 | 6 | 5", with as many rows as the machine has.
+const formatRowCounts = (c: CashCollection) =>
+  [c.row1, c.row2, c.row3, c.row4, c.row5, c.row6, c.row7, c.row8]
+    .filter((qty) => qty !== null && qty !== undefined)
+    .join(" | ");
 
 interface Filters {
   user_id?: number;
@@ -684,7 +699,7 @@ const CashCollectionTable: React.FC<CashCollectionTableProps> = ({
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       <div className="flex items-center gap-2">
                         <User className="h-4 w-4 text-gray-400" />
-                        {row.row1} | {row.row2} | {row.row3} | {row.row4}
+                        {formatRowCounts(row)}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
